@@ -1,6 +1,6 @@
 const scope=self.registration.scope;
 const prefix='forest-money:'+scope+':';
-const cacheName=prefix+'4d6f5fde413a';
+const cacheName=prefix+'e52992efa0e4';
 const entry=new URL('index.html',scope).href;
 const files=['index.html','manifest.json','icon-180.png','icon-192.png','icon-512.png'].map(f=>new URL(f,scope).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
