@@ -1,8 +1,8 @@
 const scope=self.registration.scope;
 const prefix='forest-money:'+scope+':';
-const cacheName=prefix+'20e61a608a9f';
+const cacheName=prefix+'c7f2078a6624';
 const entry=new URL('index.html',scope).href;
-const files=['index.html','manifest.json','icon-180.png','icon-192.png','icon-512.png'].map(f=>new URL(f,scope).href);
+const files=['index.html','cloud.js','supabase.js','manifest.json','icon-180.png','icon-192.png','icon-512.png'].map(f=>new URL(f,scope).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(cacheName);
  await cache.addAll(files.map(url=>new Request(url,{cache:'reload'})));
