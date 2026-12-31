@@ -1,50 +1,27 @@
-/**
- * Service Worker — Cache-First 离线策略
- * PWA 可安装、离线可用
- */
-const CACHE_NAME = 'youxiao-huaqian-v26';
-const CACHE_URLS = [
-  './',
-  './index.html',
-  './manifest.json'
-];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) =>
-      // 逐个缓存，单个文件失败不影响整体安装（addAll 是原子操作，一个 404 就全废）
-      Promise.all(CACHE_URLS.map((url) => cache.add(url).catch(() => {})))
-    )
-  );
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
-});
-
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
-
-  // HTML 页面：网络优先（在线永远拿最新），离线再回退缓存
-  const isHTML = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
-  if (isHTML) {
-    event.respondWith(
-      fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then((c) => c.put(req, copy));
-        return res;
-      }).catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
-    );
-    return;
-  }
-
-  // 其它资源：缓存优先
-  event.respondWith(caches.match(req).then((cached) => cached || fetch(req)));
+const scope=self.registration.scope;
+const prefix='forest-money:'+scope+':';
+const cacheName=prefix+'4d6f5fde413a';
+const entry=new URL('index.html',scope).href;
+const files=['index.html','manifest.json','icon-180.png','icon-192.png','icon-512.png'].map(f=>new URL(f,scope).href);
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const cache=await caches.open(cacheName);
+ await cache.addAll(files.map(url=>new Request(url,{cache:'reload'})));
+ await self.skipWaiting()
+})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ for(const k of await caches.keys())if(k.startsWith(prefix)&&k!==cacheName)await caches.delete(k);
+ await self.clients.claim()
+})()));
+self.addEventListener('fetch',event=>{
+ const req=event.request,url=new URL(req.url);url.search='';url.hash='';
+ if(req.method!=='GET'||(url.href!==scope&&!files.includes(url.href)))return;
+ const target=url.href===scope?entry:url.href;
+ event.respondWith((async()=>{
+  const cache=await caches.open(cacheName);
+  try{
+   const res=await fetch(req);
+   if(res.ok&&!res.redirected){try{await cache.put(target,res.clone())}catch{}return res}
+   return await cache.match(target)||res
+  }catch{return await cache.match(target)||Response.error()}
+ })())
 });
